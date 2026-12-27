@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ApplyMate</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #16181d; --muted: #5f6672; --line: #e3e6eb;
+    --accent: #2f5bea; --accent-ink: #ffffff; --soft: #eef2fd;
+    --ok: #157a4a; --ok-bg: #e5f5ec; --warn: #9a5b00; --warn-bg: #fdf1dc;
+    --bad: #b3261e; --bad-bg: #fbe7e5; --neutral-bg: #eef0f3;
+    --console: #0f1217; --console-text: #d6dbe3;
+    --radius: 10px; --shadow: 0 1px 2px rgba(16,24,40,.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --panel: #171a20; --text: #e7e9ee; --muted: #9aa1ad; --line: #2a2f38;
+      --accent: #6d8dff; --accent-ink: #0b0d12; --soft: #1d2433;
+      --ok: #5fd39a; --ok-bg: #12291f; --warn: #f0b75a; --warn-bg: #2d2412;
+      --bad: #ff8a80; --bad-bg: #2f1715; --neutral-bg: #222731;
+      --console: #0a0c10; --console-text: #cfd5de; --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1180px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 20px; height: 56px; }
+  .brand { font-weight: 650; font-size: 15px; white-space: nowrap; }
+  nav { display: flex; gap: 4px; flex: 1; }
+  nav button { background: none; border: 0; color: var(--muted); font: inherit; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+  nav button.active { background: var(--soft); color: var(--accent); font-weight: 600; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--neutral-bg); color: var(--muted); white-space: nowrap; }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .pill.live { background: var(--ok-bg); color: var(--ok); }
+  .pill.live .dot { animation: pulse 1.4s infinite; }
+  .pill.wait { background: var(--warn-bg); color: var(--warn); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; }
+  section[hidden] { display: none; }
+  .grid { display: grid; gap: 16px; }
+  .cards { grid-template-columns: repeat(4, 1fr); }
+  .two { grid-template-columns: 360px 1fr; align-items: start; }
+  @media (max-width: 900px) { .cards { grid-template-columns: repeat(2, 1fr); } .two { grid-template-columns: 1fr; } nav button { padding: 8px; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .panel > h2 { margin: 0; padding: 14px 16px; font-size: 14px; font-weight: 650; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .pad { padding: 16px; }
+  .card { padding: 14px 16px; }
+  .card .label { color: var(--muted); font-size: 12.5px; }
+  .card .value { font-size: 26px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .card .sub { color: var(--muted); font-size: 12.5px; }
+  .meter { height: 5px; background: var(--neutral-bg); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 13px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .check { display: flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; }
+  input[type=number], input[type=search], select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+  input[type=number] { width: 90px; }
+  button.btn { font: inherit; font-weight: 600; border-radius: 8px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+  button.btn:hover { border-color: var(--muted); }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  button.btn.danger { color: var(--bad); }
+  button.btn:disabled { opacity: .5; cursor: not-allowed; }
+  button.btn.sm { padding: 4px 9px; font-size: 12.5px; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 0; }
+  .checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .checklist li { display: flex; gap: 10px; align-items: flex-start; }
+  .tick { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--neutral-bg); color: var(--muted); }
+  .tick.done { background: var(--ok-bg); color: var(--ok); }
+  .banner { display: none; gap: 14px; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: var(--radius); background: var(--warn-bg); color: var(--text); border: 1px solid var(--warn); margin-bottom: 16px; }
+  .banner.show { display: flex; }
+  .banner strong { color: var(--warn); display: block; }
+  .console { background: var(--console); color: var(--console-text); font: 12.5px/1.55 Consolas, "Cascadia Mono", monospace; height: 440px; overflow: auto; padding: 12px 14px; border-radius: 0 0 var(--radius) var(--radius); white-space: pre-wrap; word-break: break-word; }
+  .console .ok { color: #6fdc9f; } .console .bad { color: #ff8f86; } .console .wait { color: #f3c26b; } .console .dim { color: #7d8594; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .chip { font: inherit; font-size: 12.5px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; }
+  .chip.on { background: var(--soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .chip b { font-weight: 600; margin-left: 4px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+  td .t { font-weight: 600; } td .c { color: var(--muted); font-size: 13px; }
+  td.reason { color: var(--muted); font-size: 13px; max-width: 280px; }
+  td.when { white-space: nowrap; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  td.actions { white-space: nowrap; }
+  td.actions a, td.actions button { margin-right: 4px; }
+  a { color: var(--accent); }
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--neutral-bg); color: var(--muted); }
+  .badge.applied, .badge.already_applied { background: var(--ok-bg); color: var(--ok); }
+  .badge.needs_review { background: var(--soft); color: var(--accent); }
+  .badge.manual_required { background: var(--warn-bg); color: var(--warn); }
+  .badge.failed { background: var(--bad-bg); color: var(--bad); }
+  .empty { padding: 40px 16px; text-align: center; color: var(--muted); }
+  textarea.yaml { width: 100%; min-height: 560px; resize: vertical; font: 13px/1.55 Consolas, "Cascadia Mono", monospace; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; tab-size: 2; }
+  .drop { border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 22px; text-align: center; cursor: pointer; color: var(--muted); }
+  .drop.over { border-color: var(--accent); background: var(--soft); }
+  .msg { font-size: 13px; font-weight: 600; } .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; max-width: 90vw; }
+  .toast.show { opacity: 1; }
+  .platform-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .platform-grid label { border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
+  .profiles-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .pcard { text-align: left; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow); }
+  .pcard.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .pcard .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .pcard .name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pcard .meta { color: var(--muted); font-size: 12.5px; }
+  dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); padding: 20px; width: min(420px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  dialog input, #profileSel { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-weight: 400; }
+  #profileSel { max-width: 240px; }
+  .banner .who { font-weight: 650; }
+  .sticky-head { position: sticky; top: 56px; background: var(--panel); z-index: 2; border-radius: var(--radius) var(--radius) 0 0; }
+  .form { padding: 4px 16px 8px; }
+  .fs { border: 0; border-bottom: 1px solid var(--line); margin: 0; padding: 16px 0; }
+  .fs:last-child { border-bottom: 0; }
+  .fs legend { font-weight: 650; font-size: 13.5px; padding: 0; margin-bottom: 10px; float: left; width: 100%; }
+  .fgrid { clear: both; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  @media (max-width: 700px) { .fgrid { grid-template-columns: 1fr; } }
+  .fgrid .full { grid-column: 1 / -1; }
+  .field input, .field textarea, .field select, .rowline input, #answersSearch, #claudeKey { font: inherit; font-weight: 400; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; }
+  .field textarea { resize: vertical; }
+  .field .row input { width: 90px; }
+  .field .hint { font-weight: 400; }
+  .toggle { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .toggle input { margin-top: 3px; width: 16px; height: 16px; flex: none; }
+  .toggle span { display: flex; flex-direction: column; }
+  .toggle b { font-weight: 550; }
+  .rows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .rowline { display: flex; gap: 8px; align-items: center; }
+  .rowline .sk-years { max-width: 100px; }
+  .copyline { display: flex; gap: 8px; align-items: center; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .copyline code { flex: 1; font-size: 12.5px; overflow-wrap: anywhere; }
+  .rowline textarea, .rowline select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; }
+  .pill.warn { background: #fff4e0; color: #9a5b00; }
+  #apiBox summary { display: flex; justify-content: space-between; align-items: center; }
+  .answers { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow: auto; }
+  .answer { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .answer .q { font-weight: 600; font-size: 13px; }
+  .raw summary { cursor: pointer; padding: 14px 16px; border-top: 1px solid var(--line); color: var(--muted); font-weight: 600; }
+
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">ApplyMate</div>
+    <nav>
+      <button data-tab="overview" class="active">Overview</button>
+      <button data-tab="jobs">Jobs</button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+    <div class="row" style="gap:8px">
+      <select id="profileSel" aria-label="Profile"></select>
+      <button class="btn sm" onclick="openNewProfile()">+ New profile</button>
+    </div>
+    <span id="statusPill" class="pill"><span class="dot"></span><span>Idle</span></span>
+  </div>
+</header>
+
+<main>
+  <div id="banners"></div>
+
+  <div id="noProfiles" class="panel pad" hidden style="text-align:center;padding:48px 16px">
+    <h2 style="margin:0 0 6px;font-size:18px">Create your first profile</h2>
+    <p class="hint" style="margin-bottom:16px">A profile is one person or role: their own resume, answers, job history and LinkedIn/Naukri sign-in.</p>
+    <button class="btn primary" onclick="openNewProfile()">+ New profile</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <section id="tab-overview">
+    <div class="profiles-strip" id="profilesStrip"></div>
+    <div class="grid cards">
+      <div class="panel card"><div class="label">LinkedIn today</div><div class="value" id="liToday">0</div><div class="sub" id="liCap">of 40 daily cap</div><div class="meter"><i id="liMeter" style="width:0"></i></div></div>
+      <div class="panel card"><div class="label">Naukri today</div><div class="value" id="nkToday">0</div><div class="sub" id="nkCap">of 60 daily cap</div><div class="meter"><i id="nkMeter" style="width:0"></i></div></div>
+      <div class="panel card"><div class="label">Applied, all time</div><div class="value" id="totalApplied">0</div><div class="sub" id="totalSeen">0 jobs seen</div></div>
+      <div class="panel card"><div class="label">Waiting on you</div><div class="value" id="pending">0</div><div class="sub"><a href="#" onclick="showJobs('needs_review,manual_required');return false">Open the list</a></div></div>
+    </div>
+
+    <div class="grid two" style="margin-top:16px">
+      <div class="stack">
+        <div class="panel" id="waitPanel" hidden>
+          <h2><span>Tabs waiting for you</span><span id="waitCount" class="pill warn"></span></h2>
+          <div class="pad stack">
+            <p class="hint">The bot left these open in its browser window (their tab titles start with ⏸) and kept going. Finish each one there. When you submit, the bot notices, records it as applied and closes the tab. Or mark it here.</p>
+            <div id="waitList" class="answers"></div>
+          </div>
+        </div>
+        <div class="panel" id="setupPanel">
+          <h2>Setup</h2>
+          <div class="pad">
+            <ul class="checklist" id="checklist"></ul>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Run</h2>
+          <div class="pad stack">
+            <div class="platform-grid">
+              <label class="check"><input type="checkbox" id="pLinkedin" checked> LinkedIn</label>
+              <label class="check"><input type="checkbox" id="pNaukri" checked> Naukri</label>
+            </div>
+            <div class="row">
+              <label class="check"><input type="checkbox" id="dryRun"> Dry run (fill, never submit)</label>
+            </div>
+            <div class="row">
+              <span>Max applications</span><input type="number" id="maxApps" min="1" max="200" value="30">
+            </div>
+            <p class="hint" id="searchHint"></p>
+            <div class="row">
+              <button class="btn primary" id="startBtn" onclick="startRun()">Start applying</button>
+              <button class="btn danger" id="stopBtn" onclick="stopRun()" disabled>Stop</button>
+            </div>
+            <div class="row">
+              <button class="btn" id="loginBtn" onclick="startLogin()">Sign in to LinkedIn &amp; Naukri</button>
+              <button class="btn" id="checkBtn" onclick="startCheck()">Check sign-in</button>
+            </div>
+            <p class="hint">Signing in opens a browser window. Sign in to both sites yourself, then close that window. The bot reuses the session and never sees your passwords.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2><span>Live log</span><button class="btn sm" onclick="clearLog()">Clear</button></h2>
+        <div class="console" id="console"><span class="dim">Nothing running yet. Press "Start applying".</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- JOBS -->
+  <section id="tab-jobs" hidden>
+    <div class="panel">
+      <div class="filters" id="statusChips"></div>
+      <div class="filters">
+        <select id="platformFilter"><option value="">All platforms</option><option value="linkedin">LinkedIn</option><option value="naukri">Naukri</option></select>
+        <input type="search" id="search" placeholder="Search title, company, reason" style="flex:1;min-width:200px">
+        <button class="btn" onclick="exportCsv()">Export CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Job</th><th>Platform</th><th>Status</th><th>Details</th><th>Updated</th><th></th></tr></thead>
+          <tbody id="jobRows"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="jobsEmpty" hidden>No jobs here yet.</div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" hidden>
+    <div class="grid two">
+      <div class="stack">
+        <div class="panel" id="qPanel">
+          <h2><span>Questions for Claude Code</span><span id="qCount" class="pill">0 waiting</span></h2>
+          <div class="pad stack">
+            <p class="hint">Questions the bot couldn't answer from your settings, like "Why do you want to join us?". Ask Claude Code to answer them, or type an answer yourself. The bot reuses every answer on its next run.</p>
+            <div class="copyline"><code id="ccPrompt"></code><button class="btn sm" onclick="copyPrompt()">Copy</button></div>
+            <p class="hint">Paste that into Claude Code. It reads this profile's resume and settings, writes the answers, and they move to Saved answers.</p>
+            <div class="row"><button class="btn sm" onclick="loadQuestions()">Refresh</button></div>
+            <div id="qList" class="answers"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Resume</h2>
+          <div class="pad stack">
+            <div class="drop" id="drop">
+              <div id="resumeState">No resume uploaded</div>
+              <div class="hint">Drop a PDF here or click to choose</div>
+              <input type="file" id="resumeFile" accept=".pdf,.doc,.docx" hidden>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2><span>Saved answers</span><span class="hint" id="answersCount" style="font-weight:400"></span></h2>
+          <div class="pad stack">
+            <p class="hint">Answers the bot learned from Claude or from you. They're reused next time the same question comes up. Fix or delete any that are wrong.</p>
+            <input type="search" id="answersSearch" placeholder="Search questions">
+            <div id="answersList" class="answers"></div>
+          </div>
+        </div>
+        <details class="panel raw" id="apiBox">
+          <summary>Optional: let the bot ask Claude by itself <span id="claudePill" class="pill">Off</span></summary>
+          <div class="pad stack">
+            <p class="hint">With an API key, the bot answers new questions on the spot during a run instead of queuing them for Claude Code. API use is billed separately from Claude Code.</p>
+            <label class="field">API key
+              <input type="password" id="claudeKey" placeholder="sk-ant-…" autocomplete="off">
+            </label>
+            <div class="row">
+              <button class="btn primary sm" onclick="saveClaudeKey()">Save &amp; test</button>
+              <button class="btn sm" onclick="testClaude()">Test connection</button>
+              <button class="btn sm danger" id="claudeRemove" onclick="removeClaudeKey()" hidden>Remove key</button>
+            </div>
+            <span id="claudeMsg" class="msg"></span>
+          </div>
+        </details>
+        <div class="panel" style="border-color:var(--bad)">
+          <h2 style="color:var(--bad)">Delete this profile</h2>
+          <div class="pad stack">
+            <p class="hint">Removes <b id="delName"></b> from the dashboard: its settings, resume, job history and browser sign-in. The folder is moved to <code>profiles/.trash/</code>, so you can restore it from there.</p>
+            <div class="row"><button class="btn danger" onclick="deleteProfile()">Delete profile…</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="sticky-head"><span>Profile settings</span><span class="row"><span id="cfgMsg" class="msg"></span><button class="btn primary sm" id="saveBtn" onclick="saveSettings()">Save</button></span></h2>
+        <div id="form" class="form"></div>
+        <details id="rawBox" class="raw">
+          <summary>Advanced: edit the raw settings file</summary>
+          <div class="pad stack">
+            <p class="hint">Everything above, as text. Changes here are saved with the Save button below, not the one at the top.</p>
+            <textarea class="yaml" id="yaml" spellcheck="false"></textarea>
+            <div class="row"><button class="btn sm" onclick="saveConfig()">Save raw file</button><span id="rawMsg" class="msg"></span></div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<dialog id="newProfile">
+  <form method="dialog" class="stack" onsubmit="createProfile(event)">
+    <h2 style="margin:0;font-size:16px">New profile</h2>
+    <label class="field">Short name (used for the folder)
+      <input id="npId" required pattern="[a-z0-9][a-z0-9_\-]{0,39}" placeholder="e.g. rahul-fullstack">
+    </label>
+    <label class="field">Label shown in the dashboard
+      <input id="npLabel" placeholder="e.g. Rahul — Full Stack Developer">
+    </label>
+    <label class="field">Start from
+      <select id="npFrom"><option value="">Blank template</option></select>
+    </label>
+    <p class="hint">Copying another profile copies its settings only, not its resume, history or sign-in.</p>
+    <div class="row" style="justify-content:flex-end">
+      <button type="button" class="btn" onclick="document.getElementById('newProfile').close()">Cancel</button>
+      <button class="btn primary">Create</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const STATUS_LABEL = { applied: "Applied", needs_review: "Needs review", manual_required: "Needs you",
+  already_applied: "Already applied", skipped: "Skipped", failed: "Failed" };
+let all = [], state = null, current = null, logSeq = 0, jobFilter = "", configFor = null, configDirty = false;
+try { current = localStorage.getItem("jobbot.profile"); } catch (e) {}
+
+async function api(path, opts = {}) {
+  const isJson = opts.body && typeof opts.body === "string";
+  const res = await fetch(path, { ...opts, headers: { "x-jobbot": "1", ...(isJson ? { "content-type": "application/json" } : {}), ...(opts.headers || {}) } });
+  if (!res.ok) { let msg = res.statusText; try { msg = (await res.json()).detail || msg; } catch (e) {} throw new Error(msg); }
+  return (res.headers.get("content-type") || "").includes("json") ? res.json() : res;
+}
+const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body || {}) });
+const P = (path, pid = current) => `/api/p/${encodeURIComponent(pid)}${path}`;
+function toast(text) { const t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 3200); }
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const runLabel = r => r.waiting ? "Waiting for you" : r.running ? (r.kind === "login" ? "Signing in" : "Applying") : "Idle";
+const runClass = r => r.waiting ? "wait" : r.running ? "live" : "";
+
+// ---------------------------------------------------------------- tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function showTab(name) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll("main > section").forEach(s => s.hidden = !current || s.id !== "tab-" + name);
+  if (!current) return;
+  if (name === "jobs") loadJobs();
+  if (name === "settings") { if (configFor !== current) loadForm(); loadAnswers(); loadClaude(); loadQuestions(); }
+}
+const activeTab = () => document.querySelector("nav button.active").dataset.tab;
+function showJobs(filter) { jobFilter = filter; showTab("jobs"); }
+
+// ---------------------------------------------------------------- profiles
+function selectProfile(pid) {
+  if (pid === current) return;
+  if (configDirty && !confirm("You have unsaved settings for this profile. Discard them?")) { $("profileSel").value = current; return; }
+  current = pid; configDirty = false; configFor = null; logSeq = 0; jobFilter = "";
+  try { localStorage.setItem("jobbot.profile", pid); } catch (e) {}
+  $("console").innerHTML = '<span class="dim">Nothing running for this profile.</span>';
+  $("maxApps").dataset.touched = "";
+  render(); showTab(activeTab()); pollLogs();
+}
+
+async function refresh() {
+  try { all = await api("/api/profiles"); } catch (e) { return; }
+  if (!all.find(p => p.id === current)) current = all.length ? all[0].id : null;
+  render();
+  loadWaiting();
+}
+
+async function loadWaiting() {
+  if (!current) return;
+  let list = [];
+  try { list = await api(P("/waiting")); } catch (e) {}
+  $("waitPanel").hidden = !list.length;
+  $("waitCount").textContent = `${list.length} open`;
+  $("waitList").innerHTML = list.map(w => `
+    <div class="answer">
+      <div class="q">${esc(w.title)} <span class="hint">@ ${esc(w.company)} · ${esc(w.platform)}</span></div>
+      <div class="hint">${esc(w.reason.replace(/^open tab waiting for you: /, ""))} · since ${esc((w.since || "").slice(11, 16))}</div>
+      <div class="row">
+        <button class="btn sm primary" data-key="${esc(w.key)}" onclick="markWaiting(this.dataset.key,'applied')">I submitted it</button>
+        <button class="btn sm" data-key="${esc(w.key)}" onclick="markWaiting(this.dataset.key,'skipped')">Skip this job</button>
+        ${/^https?:/i.test(w.url || "") ? `<a class="hint" href="${esc(w.url)}" target="_blank" rel="noopener">link</a>` : ""}
+      </div>
+    </div>`).join("");
+}
+async function markWaiting(key, status) {
+  try { await post(P("/jobs/status"), { key, status }); toast(status === "applied" ? "Marked applied. The bot closes the tab between jobs." : "Skipped. The bot closes the tab between jobs."); loadWaiting(); }
+  catch (e) { toast(e.message); }
+}
+
+function render() {
+  $("noProfiles").hidden = all.length > 0;
+  document.querySelectorAll("main > section").forEach(s => { if (!current) s.hidden = true; });
+  if (current && document.querySelectorAll("main > section:not([hidden])").length === 0) showTab(activeTab());
+  $("profileSel").innerHTML = all.map(p => `<option value="${esc(p.id)}" ${p.id === current ? "selected" : ""}>${esc(p.label)}</option>`).join("");
+  $("npFrom").innerHTML = '<option value="">Blank template</option>' + all.map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join("");
+
+  // every waiting profile gets its own banner: runs are parallel
+  $("banners").innerHTML = all.filter(p => p.runner.waiting).map(p => `
+    <div class="banner show">
+      <div><strong>${esc(p.label)} needs you in its browser window</strong><span>${esc(p.runner.waiting)}</span></div>
+      <div class="row">
+        <button class="btn primary" onclick="respond('${esc(p.id)}','')">Done, continue</button>
+        <button class="btn" onclick="respond('${esc(p.id)}','s')">Skip this job</button>
+      </div>
+    </div>`).join("");
+
+  const anyLive = all.filter(p => p.runner.running).length;
+  const pill = $("statusPill");
+  pill.className = "pill " + (all.some(p => p.runner.waiting) ? "wait" : anyLive ? "live" : "");
+  pill.lastElementChild.textContent = all.some(p => p.runner.waiting) ? "Waiting for you" : anyLive ? `${anyLive} running` : "Idle";
+
+  $("profilesStrip").hidden = all.length < 2;
+  $("profilesStrip").innerHTML = all.map(p => {
+    const today = (p.applied_today.linkedin || 0) + (p.applied_today.naukri || 0);
+    const pending = (p.counts.needs_review || 0) + (p.counts.manual_required || 0);
+    return `<button class="pcard ${p.id === current ? "sel" : ""}" onclick="selectProfile('${esc(p.id)}')">
+      <div class="top"><span class="name">${esc(p.label)}</span><span class="pill ${runClass(p.runner)}"><span class="dot"></span>${runLabel(p.runner)}</span></div>
+      <div class="meta">${esc(p.keywords.slice(0, 2).join(", ") || "No keywords yet")}</div>
+      <div class="meta">${today} applied today · ${p.counts.applied || 0} all time · ${pending} waiting on you</div>
+    </button>`;
+  }).join("");
+
+  state = all.find(p => p.id === current);
+  if (!state) return;
+  const r = state.runner, s = state.setup;
+  $("startBtn").disabled = r.running; $("loginBtn").disabled = r.running; $("checkBtn").disabled = r.running; $("stopBtn").disabled = !r.running;
+  const meter = (id, n, cap) => { $(id + "Today").textContent = n; $(id + "Cap").textContent = `of ${cap} daily cap`; $(id + "Meter").style.width = Math.min(100, cap ? n / cap * 100 : 0) + "%"; };
+  meter("li", state.applied_today.linkedin || 0, state.caps.linkedin);
+  meter("nk", state.applied_today.naukri || 0, state.caps.naukri);
+  const c = state.counts, total = Object.values(c).reduce((a, b) => a + b, 0);
+  $("totalApplied").textContent = c.applied || 0;
+  $("totalSeen").textContent = `${total} jobs seen`;
+  $("pending").textContent = (c.needs_review || 0) + (c.manual_required || 0);
+  if (!$("maxApps").dataset.touched) $("maxApps").value = state.max_per_run;
+  $("startBtn").textContent = `Start applying as ${state.name || state.label}`;
+  $("searchHint").textContent = state.keywords.length
+    ? `Searching "${state.keywords.join('", "')}" in ${state.locations.join(", ") || "any location"}. Company-site forms are ${state.auto_submit ? "submitted automatically" : "filled and left for you to submit"}.`
+    : "Add search keywords in Settings.";
+
+  const items = [
+    [s.profile_filled, "Fill in the profile", s.profile_filled ? "Done" : "Still missing: " + s.missing_fields.join(", ").replaceAll("_", " "), "settings"],
+    [s.resume_exists, "Upload the resume", s.resume_exists ? s.resume_name : "Settings → Resume.", "settings"],
+    [s.logged_in_once, "Sign in to LinkedIn & Naukri", "Use the button under Run, with this person's own accounts. Only needed once.", null],
+    [!s.questions, s.questions ? `Answer ${s.questions} new question${s.questions > 1 ? "s" : ""}` : "No unanswered questions", s.questions ? "Settings → Questions for Claude Code. Ask Claude Code to answer them, or type answers yourself." : "New questions from application forms show up in Settings.", "settings"],
+  ];
+  $("checklist").innerHTML = items.map(([ok, title, hint, tab]) =>
+    `<li><span class="tick ${ok ? "done" : ""}">${ok ? "✓" : ""}</span><div><div style="font-weight:600">${tab && !ok ? `<a href="#" onclick="showTab('${tab}');return false">${esc(title)}</a>` : esc(title)}</div><p class="hint">${esc(hint)}</p></div></li>`).join("");
+  $("setupPanel").hidden = items.every(i => i[0]);
+  $("qCount").textContent = `${s.questions} waiting`;
+  $("qCount").className = "pill " + (s.questions ? "warn" : "");
+  if (!$("tab-settings").hidden && s.questions !== lastQ) loadQuestions();
+  lastQ = s.questions;
+  $("delName").textContent = state.label;
+  $("resumeState").innerHTML = s.resume_exists ? `<b>${esc(s.resume_name)}</b> uploaded. Drop a new file to replace it.` : "No resume uploaded";
+  if (!$("tab-jobs").hidden) renderChips();
+}
+
+function openNewProfile() { $("npId").value = ""; $("npLabel").value = ""; $("newProfile").showModal(); }
+async function createProfile(e) {
+  e.preventDefault();
+  try {
+    const p = await post("/api/profiles", { id: $("npId").value.trim().toLowerCase(), label: $("npLabel").value.trim(), copy_from: $("npFrom").value });
+    $("newProfile").close(); toast(`Created ${p.label}`);
+    await refresh(); selectProfile(p.id); showTab("settings");
+  } catch (err) { toast(err.message); }
+}
+async function deleteProfile() {
+  if (!state) return;
+  if (state.runner.running) { toast("Stop this profile's run first."); return; }
+  const typed = prompt(`This removes "${state.label}" from the dashboard (moved to profiles/.trash/).
+
+Type ${state.id} to confirm:`);
+  if (typed === null) return;
+  if (typed.trim() !== state.id) { toast("Name didn't match. Nothing deleted."); return; }
+  try {
+    await post(P("/delete"), { confirm: state.id });
+    toast(`Deleted ${state.label}`);
+    configDirty = false; configFor = null; current = null;
+    await refresh(); if (current) { logSeq = 0; showTab("overview"); }
+  } catch (e) { toast(e.message); }
+}
+$("profileSel").onchange = e => selectProfile(e.target.value);
+
+// ---------------------------------------------------------------- logs
+function classify(line) {
+  if (/ \+ APPLIED|finished \(exit code 0\)/.test(line)) return "ok";
+  if (/ERROR|Traceback| x FAILED|exit code [1-9]/.test(line)) return "bad";
+  if (/NEEDS_REVIEW|MANUAL_REQUIRED|WARNING|====/.test(line)) return "wait";
+  if (/^---|SKIPPED|ALREADY_APPLIED/.test(line)) return "dim";
+  return "";
+}
+async function pollLogs() {
+  if (!current || !all.some(p => p.id === current)) return;
+  const pid = current;
+  try {
+    const data = await api(P("/logs?since=" + logSeq, pid));
+    if (pid !== current || !data.lines.length) return;
+    const box = $("console"), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    if (logSeq === 0) box.innerHTML = "";
+    box.insertAdjacentHTML("beforeend", data.lines.map(l => `<div class="${classify(l.line)}">${esc(l.line) || "&nbsp;"}</div>`).join(""));
+    logSeq = data.lines[data.lines.length - 1].seq;
+    while (box.childElementCount > 3000) box.firstElementChild.remove();
+    if (atBottom) box.scrollTop = box.scrollHeight;
+    if (data.lines.some(l => /APPLIED|SKIPPED|NEEDS_REVIEW|MANUAL_REQUIRED|FAILED|finished/.test(l.line))) { refresh(); if (!$("tab-jobs").hidden) loadJobs(); }
+  } catch (e) {}
+}
+function clearLog() { $("console").innerHTML = ""; }
+
+// ---------------------------------------------------------------- runner
+async function startRun() {
+  const platforms = [["linkedin", $("pLinkedin").checked], ["naukri", $("pNaukri").checked]].filter(p => p[1]).map(p => p[0]);
+  try { await post(P("/run"), { platforms, dry_run: $("dryRun").checked, max: +$("maxApps").value || null }); toast(`Started ${state.label}`); }
+  catch (e) { toast(e.message); }
+  refresh();
+}
+async function startCheck() { try { await post(P("/check")); toast("Checking both sites. A browser window opens for a few seconds; results appear in the live log."); } catch (e) { toast(e.message); } refresh(); }
+async function startLogin() { try { await post(P("/login")); toast("A browser window is opening. Sign in with this profile's accounts, then close it."); } catch (e) { toast(e.message); } refresh(); }
+async function stopRun() { try { await post(P("/stop")); toast("Stopped"); } catch (e) { toast(e.message); } refresh(); }
+async function respond(pid, text) { try { await post(P("/respond", pid), { text }); } catch (e) { toast(e.message); } refresh(); }
+$("maxApps").oninput = () => $("maxApps").dataset.touched = "1";
+
+// ---------------------------------------------------------------- jobs
+function renderChips() {
+  const c = state ? state.counts : {}, total = Object.values(c).reduce((a, b) => a + b, 0);
+  const chips = [["", "All", total], ["needs_review,manual_required", "Waiting on you", (c.needs_review || 0) + (c.manual_required || 0)],
+    ...Object.keys(STATUS_LABEL).map(k => [k, STATUS_LABEL[k], c[k] || 0])];
+  $("statusChips").innerHTML = chips.map(([v, l, n]) => `<button class="chip ${jobFilter === v ? "on" : ""}" data-v="${v}">${l}<b>${n}</b></button>`).join("");
+  $("statusChips").querySelectorAll(".chip").forEach(b => b.onclick = () => { jobFilter = b.dataset.v; renderChips(); loadJobs(); });
+}
+async function loadJobs() {
+  if (!current) return;
+  renderChips();
+  const qs = new URLSearchParams({ status: jobFilter, platform: $("platformFilter").value, q: $("search").value.trim() });
+  let rows = [];
+  try { rows = await api(P("/jobs?" + qs)); } catch (e) { toast(e.message); }
+  $("jobsEmpty").hidden = rows.length > 0;
+  $("jobRows").innerHTML = rows.map(r => {
+    const link = [r.external_url, r.url].find(u => /^https?:/i.test(u || ""));
+    const open = r.status === "needs_review" || r.status === "manual_required";
+    return `<tr>
+      <td><div class="t">${esc(r.title) || "(untitled)"}</div><div class="c">${esc(r.company)}${r.location ? " · " + esc(r.location) : ""}</div></td>
+      <td>${r.platform === "linkedin" ? "LinkedIn" : "Naukri"}<div class="c">${esc((r.apply_type || "").replace("_", " "))}</div></td>
+      <td><span class="badge ${r.status}">${STATUS_LABEL[r.status] || esc(r.status)}</span></td>
+      <td class="reason">${esc(r.reason)}</td>
+      <td class="when">${esc((r.updated_at || "").replace("T", " ").slice(0, 16))}</td>
+      <td class="actions">${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">Open</a>` : ""}${open ? `<button class="btn sm" data-key="${esc(r.key)}" onclick="setStatus(this.dataset.key,'applied')">Mark applied</button><button class="btn sm" data-key="${esc(r.key)}" onclick="setStatus(this.dataset.key,'skipped')">Skip</button>` : ""}</td>
+    </tr>`;
+  }).join("");
+}
+let searchTimer; $("search").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadJobs, 250); };
+$("platformFilter").onchange = loadJobs;
+async function setStatus(key, status) { try { await post(P("/jobs/status"), { key, status }); toast(status === "applied" ? "Marked applied" : "Skipped"); loadJobs(); refresh(); } catch (e) { toast(e.message); } }
+function exportCsv() { window.location = P("/export"); }
+
+// ---------------------------------------------------------------- settings
+async function loadConfig() {
+  try { const d = await api(P("/config")); $("yaml").value = d.text; $("rawMsg").textContent = ""; } catch (e) { toast(e.message); }
+}
+$("yaml").oninput = () => { configDirty = true; $("rawMsg").className = "msg"; $("rawMsg").textContent = "Unsaved changes"; };
+$("yaml").onkeydown = e => {
+  if (e.key === "Tab") { e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText("  ", s, t.selectionEnd, "end"); }
+  if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); saveConfig(); }
+};
+async function saveConfig() {
+  try { await post(P("/config"), { text: $("yaml").value }); configDirty = false; await loadForm(); $("rawMsg").className = "msg ok"; $("rawMsg").textContent = "Saved"; refresh(); }
+  catch (e) { $("rawMsg").className = "msg bad"; $("rawMsg").textContent = e.message; }
+}
+window.addEventListener("beforeunload", e => { if (configDirty) { e.preventDefault(); e.returnValue = ""; } });
+
+const drop = $("drop");
+drop.onclick = () => $("resumeFile").click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) uploadResume(e.dataTransfer.files[0]); };
+$("resumeFile").onchange = e => e.target.files[0] && uploadResume(e.target.files[0]);
+async function uploadResume(file) {
+  try {
+    const d = await api(P("/resume"), { method: "POST", body: file, headers: { "content-type": "application/octet-stream" } });
+    toast(`Saved as ${d.name} (${Math.round(d.size / 1024)} KB)`); refresh();
+  } catch (e) { toast(e.message); }
+}
+
+// ---------------------------------------------------------------- settings form
+// [path, label, type, extra]. Types: text email number lpa textarea toggle list select skills answers delay
+const SCHEMA = [
+  ["Profile", [
+    ["label", "Name shown in the dashboard", "text"],
+  ]],
+  ["Personal details", [
+    ["profile.first_name", "First name", "text"], ["profile.last_name", "Last name", "text"],
+    ["profile.email", "Email", "email"], ["profile.phone", "Phone (without country code)", "text"],
+    ["profile.phone_country_code", "Country code", "text"], ["profile.city", "City", "text"],
+    ["profile.state", "State", "text"], ["profile.country", "Country", "text"],
+    ["profile.postal_code", "PIN code", "text"], ["profile.address", "Address", "text"],
+    ["profile.linkedin_url", "LinkedIn URL", "text"], ["profile.github_url", "GitHub URL", "text"],
+    ["profile.portfolio_url", "Portfolio URL", "text"],
+  ]],
+  ["Current job & pay", [
+    ["profile.current_company", "Current company", "text"], ["profile.current_title", "Current job title", "text"],
+    ["profile.total_experience_years", "Total experience (years)", "number"],
+    ["profile.notice_period_days", "Notice period (days)", "number"],
+    ["profile.current_ctc", "Current CTC (lakhs per year)", "lpa"],
+    ["profile.expected_ctc", "Expected CTC (lakhs per year)", "lpa"],
+  ]],
+  ["Education", [
+    ["profile.highest_education", "Highest education", "text"], ["profile.degree", "Degree", "text"],
+    ["profile.university", "University / college", "text"], ["profile.graduation_year", "Graduation year", "number"],
+  ]],
+  ["Work eligibility", [
+    ["profile.work_authorized", "Authorised to work in my country", "toggle"],
+    ["profile.requires_sponsorship", "Need visa sponsorship", "toggle"],
+    ["profile.willing_to_relocate", "Willing to relocate", "toggle"],
+    ["profile.comfortable_onsite", "OK with on-site / hybrid", "toggle"],
+  ]],
+  ["Voluntary questions (some company sites)", [
+    ["profile.eeo.gender", "Gender", "text", "Write Decline to skip"], ["profile.eeo.ethnicity", "Ethnicity", "text"],
+    ["profile.eeo.veteran", "Veteran status", "text"], ["profile.eeo.disability", "Disability", "text"],
+  ]],
+  ["About you", [
+    ["profile.summary", "Summary Claude uses for open questions", "textarea", "A few lines on experience, domain and strengths. Facts only."],
+  ]],
+  ["Skills: years of experience", [
+    ["profile.skills_experience", "", "skills"],
+    ["profile.default_skill_years", "Years for a skill not listed", "number", "0 is the honest default"],
+  ]],
+  ["Job search", [
+    ["search.keywords", "Job titles to search", "list", "One per line"],
+    ["search.locations", "Locations", "list", "One per line. Remote works too."],
+    ["search.experience_years", "Experience filter (years)", "number"],
+    ["search.posted_within_days", "Posted within", "select", [[1, "Last 24 hours"], [7, "Last week"], [30, "Last month"]]],
+    ["search.max_pages_per_search", "Result pages per search", "number"],
+  ]],
+  ["Filters", [
+    ["filters.title_include_any", "Only titles containing (leave empty for any)", "list", "One per line"],
+    ["filters.title_exclude_any", "Skip titles containing", "list", "One per line"],
+    ["filters.company_blacklist", "Skip these companies", "list", "One per line"],
+    ["filters.description_exclude_any", "Skip if the description mentions", "list", "One per line"],
+  ]],
+  ["Limits", [
+    ["limits.max_applications_per_run", "Max applications per run", "number"],
+    ["limits.linkedin_daily_cap", "LinkedIn per day", "number", "Keep it modest: LinkedIn restricts accounts that apply in bulk"],
+    ["limits.naukri_daily_cap", "Naukri per day", "number"],
+    ["limits.delay_seconds", "Pause between actions (seconds)", "delay"],
+  ]],
+  ["How the bot behaves", [
+    ["behavior.linkedin_easy_apply", "LinkedIn: Easy Apply jobs", "toggle"],
+    ["behavior.linkedin_external", "LinkedIn: jobs on company sites", "toggle"],
+    ["behavior.naukri_onsite", "Naukri: Apply on Naukri", "toggle"],
+    ["behavior.naukri_external", "Naukri: jobs on company sites", "toggle"],
+    ["behavior.external_auto_submit", "Submit company-site forms automatically", "toggle", "Off: the bot fills the form and leaves it for you to check and submit"],
+    ["behavior.auto_accept_consent", "Tick \"I confirm the information is accurate\" boxes", "toggle", "Marketing and job-alert boxes are always left unticked"],
+    ["behavior.interactive", "Ask me when stuck (CAPTCHAs, unknown questions)", "toggle", "Off: such jobs are skipped and listed under Waiting on you"],
+    ["behavior.keep_tabs_for_you", "Leave jobs that need me open in a tab and keep going", "toggle", "Off: the bot pauses and waits for you on each one"],
+    ["behavior.max_waiting_tabs", "Most tabs waiting for me at once", "number"],
+    ["behavior.unfollow_company_on_linkedin", "Don't follow companies on LinkedIn", "toggle"],
+  ]],
+  ["Your fixed answers", [
+    ["custom_answers", "", "answers"],
+  ]],
+];
+
+let formOrig = null;
+const getAt = (o, path) => path.split(".").reduce((n, k) => (n && typeof n === "object") ? n[k] : undefined, o);
+function setAt(o, path, v) { const ks = path.split("."); let n = o; ks.slice(0, -1).forEach(k => n = n[k] = n[k] || {}); n[ks[ks.length - 1]] = v; }
+const fid = path => "f_" + path.replace(/\./g, "__");
+
+function fieldHtml([path, label, type, extra]) {
+  const v = getAt(formOrig, path), id = fid(path), hint = typeof extra === "string" ? `<span class="hint">${esc(extra)}</span>` : "";
+  if (type === "toggle") return `<label class="toggle full"><input type="checkbox" id="${id}" ${v ? "checked" : ""}><span><b>${esc(label)}</b>${hint}</span></label>`;
+  if (type === "textarea") return `<label class="field full">${esc(label)}${hint}<textarea id="${id}" rows="6">${esc(v ?? "")}</textarea></label>`;
+  if (type === "list") return `<label class="field">${esc(label)}${hint}<textarea id="${id}" rows="5">${esc((v || []).join("\n"))}</textarea></label>`;
+  if (type === "select") return `<label class="field">${esc(label)}<select id="${id}">${extra.map(([val, l]) => `<option value="${val}" ${String(v) === String(val) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+  if (type === "lpa") { const n = v === "" || v == null ? "" : +String(v).replace(/,/g, "") / 100000; return `<label class="field">${esc(label)}<input type="number" step="0.1" min="0" id="${id}" value="${esc(n)}" placeholder="e.g. 24"></label>`; }
+  if (type === "delay") { const [a, b] = v || [3, 8]; return `<label class="field">${esc(label)}<span class="row"><input type="number" min="1" id="${id}_a" value="${a}"> to <input type="number" min="1" id="${id}_b" value="${b}"></span></label>`; }
+  if (type === "skills") {
+    const rows = Object.entries(v || {}).map(([k, y]) => skillRow(k, y)).join("");
+    return `<div class="full"><div id="skillRows" class="rows">${rows}</div><button type="button" class="btn sm" onclick="addRow('skillRows', skillRow('', ''))">+ Add skill</button></div>`;
+  }
+  if (type === "answers") {
+    const rows = (v || []).map(a => answerRow(a.match, a.answer)).join("");
+    return `<div class="full"><p class="hint">Checked before anything else. "Question contains" is matched against the question text (it's a regular expression, so | means "or").</p><div id="answerRows" class="rows">${rows}</div><button type="button" class="btn sm" onclick="addRow('answerRows', answerRow('', ''))">+ Add answer</button></div>`;
+  }
+  return `<label class="field">${esc(label)}${hint}<input type="${type === "number" ? "number" : type === "email" ? "email" : "text"}" id="${id}" value="${esc(v ?? "")}"></label>`;
+}
+const skillRow = (k, y) => `<div class="rowline"><input class="sk-name" placeholder="Skill, e.g. jira" value="${esc(k)}"><input class="sk-years" type="number" min="0" step="0.5" placeholder="Years" value="${esc(y)}"><button type="button" class="btn sm" onclick="this.parentElement.remove(); markDirty()">Remove</button></div>`;
+const answerRow = (m, a) => `<div class="rowline"><input class="ca-match" placeholder="Question contains, e.g. pmp" value="${esc(m)}"><input class="ca-answer" placeholder="Answer" value="${esc(a)}"><button type="button" class="btn sm" onclick="this.parentElement.remove(); markDirty()">Remove</button></div>`;
+function addRow(id, html) { $(id).insertAdjacentHTML("beforeend", html); $(id).lastElementChild.querySelector("input").focus(); markDirty(); }
+
+function readField([path, , type]) {
+  const id = fid(path), el = $(id);
+  if (type === "toggle") return el.checked;
+  if (type === "list") return el.value.split("\n").map(s => s.trim()).filter(Boolean);
+  if (type === "number") return el.value === "" ? null : +el.value;
+  if (type === "select") return +el.value;
+  if (type === "lpa") return el.value === "" ? "" : String(Math.round(+el.value * 100000));
+  if (type === "delay") return [+$(id + "_a").value || 3, +$(id + "_b").value || 8];
+  if (type === "skills") {
+    const out = {};
+    document.querySelectorAll("#skillRows .rowline").forEach(r => { const k = r.querySelector(".sk-name").value.trim().toLowerCase(); if (k) out[k] = +r.querySelector(".sk-years").value || 0; });
+    return out;
+  }
+  if (type === "answers") {
+    return [...document.querySelectorAll("#answerRows .rowline")].map(r => ({ match: r.querySelector(".ca-match").value.trim(), answer: r.querySelector(".ca-answer").value.trim() })).filter(a => a.match);
+  }
+  return el.value.trim();
+}
+
+async function loadForm() {
+  try { formOrig = await api(P("/form")); } catch (e) { toast(e.message); return; }
+  $("form").innerHTML = SCHEMA.map(([title, fields]) => `<fieldset class="fs"><legend>${esc(title)}</legend><div class="fgrid">${fields.map(fieldHtml).join("")}</div></fieldset>`).join("");
+  configFor = current; configDirty = false; $("cfgMsg").textContent = "";
+  if ($("rawBox").open) loadConfig();
+}
+function markDirty() { configDirty = true; $("cfgMsg").className = "msg"; $("cfgMsg").textContent = "Unsaved changes"; }
+$("form").addEventListener("input", markDirty);
+$("form").addEventListener("change", markDirty);
+
+async function saveSettings() {
+  const patch = {};
+  const norm = (v, type) => type === "lpa" ? (v === "" || v == null ? "" : String(Math.round(+String(v).replace(/,/g, "")))) : (v === undefined ? (type === "toggle" ? false : type === "list" ? [] : type === "number" ? null : "") : v);
+  SCHEMA.forEach(([, fields]) => fields.forEach(f => {
+    const now = readField(f), before = norm(getAt(formOrig, f[0]), f[2]);
+    if (JSON.stringify(now) !== JSON.stringify(f[2] === "number" && before === "" ? null : before)) setAt(patch, f[0], now);
+  }));
+  if (!Object.keys(patch).length) { $("cfgMsg").className = "msg ok"; $("cfgMsg").textContent = "No changes"; configDirty = false; return; }
+  try {
+    await post(P("/form"), { data: patch });
+    $("cfgMsg").className = "msg ok"; $("cfgMsg").textContent = "Saved"; toast("Settings saved");
+    await loadForm(); $("cfgMsg").className = "msg ok"; $("cfgMsg").textContent = "Saved"; refresh();
+  } catch (e) { $("cfgMsg").className = "msg bad"; $("cfgMsg").textContent = e.message; }
+}
+$("rawBox").addEventListener("toggle", () => { if ($("rawBox").open) loadConfig(); });
+
+// ---------------------------------------------------------------- claude
+async function loadClaude() {
+  try {
+    const d = await api("/api/app"), c = d.claude;
+    $("claudePill").className = "pill " + (c.connected ? "live" : "");
+    $("claudePill").innerHTML = `<span class="dot"></span>${c.connected ? "On" : "Off"}`;
+    $("claudeKey").placeholder = c.source === "dashboard" ? c.masked : c.connected ? `Using your ${c.source}` : "sk-ant-…";
+    $("claudeRemove").hidden = c.source !== "dashboard";
+  } catch (e) {}
+}
+function claudeMsg(ok, text) { $("claudeMsg").className = "msg " + (ok ? "ok" : "bad"); $("claudeMsg").textContent = text; }
+async function saveClaudeKey() {
+  const key = $("claudeKey").value.trim();
+  if (!key) { claudeMsg(false, "Paste a key first."); return; }
+  claudeMsg(true, "Checking the key…");
+  try { await post("/api/app/claude", { api_key: key }); $("claudeKey").value = ""; claudeMsg(true, "Saved and connected. All profiles will use it."); }
+  catch (e) { claudeMsg(false, e.message); }
+  loadClaude(); refresh();
+}
+async function testClaude() { claudeMsg(true, "Testing…"); try { const d = await post("/api/app/claude/test"); claudeMsg(d.ok, d.message); } catch (e) { claudeMsg(false, e.message); } }
+async function removeClaudeKey() {
+  if (!confirm("Remove the saved Claude key from this computer?")) return;
+  try { await post("/api/app/claude", { api_key: "" }); claudeMsg(true, "Key removed."); } catch (e) { claudeMsg(false, e.message); }
+  loadClaude(); refresh();
+}
+
+// ------------------------------------------------- questions for Claude Code
+let questions = [], lastQ = null;
+async function loadQuestions() {
+  $("ccPrompt").textContent = `Answer the pending job-bot questions for profile "${current}"`;
+  try { questions = await api(P("/questions")); } catch (e) { questions = []; }
+  $("qList").innerHTML = questions.length ? questions.map(q => `
+    <div class="answer">
+      <div class="q">${esc(q.question)}${q.required ? "" : ' <span class="hint">(optional)</span>'}</div>
+      <div class="hint">${esc(q.type)} · seen ${q.times}× · ${esc((q.jobs || []).slice(-2).join("; "))}</div>
+      ${q.options && q.options.length ? `<div class="hint">Options: ${esc(q.options.join(" / "))}</div>` : ""}
+      <div class="rowline">
+        ${q.type === "textarea" ? `<textarea rows="3" data-key="${esc(q.key)}" placeholder="Your answer"></textarea>` : q.options && q.options.length
+          ? `<select data-key="${esc(q.key)}"><option value="">Choose…</option>${q.options.map(o => `<option>${esc(o)}</option>`).join("")}</select>`
+          : `<input data-key="${esc(q.key)}" placeholder="Your answer">`}
+        <button class="btn sm primary" onclick="answerQuestion(this)">Save</button>
+        <button class="btn sm" onclick="dismissQuestion(this)">Dismiss</button>
+      </div>
+    </div>`).join("") : `<p class="hint">Nothing waiting. New questions appear here after a run.</p>`;
+}
+function qInput(btn) { return btn.parentElement.querySelector("[data-key]"); }
+async function answerQuestion(btn) { const el = qInput(btn); try { await post(P("/questions"), { key: el.dataset.key, answer: el.value }); toast("Saved. The bot will use it next time."); loadQuestions(); loadAnswers(); refresh(); } catch (e) { toast(e.message); } }
+async function dismissQuestion(btn) { const el = qInput(btn); try { await post(P("/questions"), { key: el.dataset.key, dismiss: true }); loadQuestions(); refresh(); } catch (e) { toast(e.message); } }
+function copyPrompt() { navigator.clipboard.writeText($("ccPrompt").textContent).then(() => toast("Copied. Paste it into Claude Code."), () => toast("Select the text and copy it.")); }
+
+// ---------------------------------------------------------------- saved answers
+let answers = [];
+async function loadAnswers() {
+  try { answers = await api(P("/answers")); } catch (e) { answers = []; }
+  renderAnswers();
+}
+function renderAnswers() {
+  const q = $("answersSearch").value.trim().toLowerCase();
+  const list = answers.filter(a => !q || a.question.includes(q) || String(a.answer).toLowerCase().includes(q));
+  $("answersCount").textContent = answers.length ? `${answers.length} saved` : "";
+  $("answersList").innerHTML = list.length ? list.map((a, i) => `
+    <div class="answer">
+      <div class="q">${esc(a.question)}</div>
+      ${a.options.length ? `<div class="hint">Options: ${esc(a.options.join(" · "))}</div>` : ""}
+      <div class="rowline"><input value="${esc(a.answer)}" data-key="${esc(a.key)}"><button class="btn sm" onclick="saveAnswer(this)">Save</button><button class="btn sm danger" onclick="deleteAnswer(this)">Delete</button></div>
+    </div>`).join("") : `<p class="hint">${answers.length ? "No match." : "Nothing saved yet. Answers appear here after the first runs."}</p>`;
+}
+$("answersSearch").oninput = renderAnswers;
+async function saveAnswer(btn) { const inp = btn.parentElement.querySelector("input"); try { await post(P("/answers"), { key: inp.dataset.key, answer: inp.value }); toast("Answer saved"); loadAnswers(); } catch (e) { toast(e.message); } }
+async function deleteAnswer(btn) { const inp = btn.parentElement.querySelector("input"); try { await post(P("/answers"), { key: inp.dataset.key, delete: true }); toast("Answer deleted. Next time the bot will work it out again."); loadAnswers(); } catch (e) { toast(e.message); } }
+
+// ---------------------------------------------------------------- loop
+refresh().then(() => { showTab("overview"); pollLogs(); });
+setInterval(refresh, 3000);
+setInterval(pollLogs, 1200);
+</script>
+</body>
+</html>

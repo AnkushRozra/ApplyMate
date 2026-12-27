@@ -1,0 +1,12 @@
+.venv/
+.browser_profile/
+data/
+logs/
+config.yaml
+resume.pdf
+applications.csv
+__pycache__/
+
+# personal data: resumes, histories, browser sign-ins
+profiles/
+.app_settings.json

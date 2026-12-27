@@ -1,0 +1,139 @@
+# Copy this file to config.yaml and fill it in.
+# Everything the bot types into an application comes from here (or from Claude,
+# using only the facts below). Keep it truthful - recruiters verify.
+
+profile:
+  first_name: "First"
+  last_name: "Last"
+  email: "you@example.com"
+  phone: "9876543210"          # without country code
+  phone_country_code: "+91"
+  city: "Gurugram"
+  state: "Haryana"
+  country: "India"
+  postal_code: "122001"
+  address: ""
+  linkedin_url: "https://www.linkedin.com/in/your-handle"
+  github_url: ""
+  portfolio_url: ""
+
+  current_company: "Your Company"
+  current_title: "Software Engineer"
+  total_experience_years: 4
+  notice_period_days: 30
+  current_ctc: "1200000"        # yearly, numbers only (INR)
+  expected_ctc: "1800000"
+  salary_currency: "INR"
+
+  highest_education: "Bachelor's Degree"
+  degree: "B.Tech in Computer Science"
+  university: "Your University"
+  graduation_year: 2020
+
+  work_authorized: true           # authorised to work in `country`
+  requires_sponsorship: false
+  willing_to_relocate: true
+  comfortable_onsite: true        # on-site / hybrid / commute questions
+
+  # Years per skill. Used for "How many years of experience do you have with X?"
+  skills_experience:
+    python: 4
+    java: 2
+    javascript: 3
+    react: 2
+    sql: 4
+    aws: 2
+    docker: 2
+  # Answer for a skill not listed above. 0 is the honest default.
+  default_skill_years: 0
+
+  # Voluntary EEO questions (mostly US sites). "Decline" picks the
+  # "I don't wish to answer" style option when one exists.
+  eeo:
+    gender: "Male"
+    ethnicity: "Decline"
+    veteran: "I am not a protected veteran"
+    disability: "Decline"
+
+  resume_path: "resume.pdf"          # relative to this file, PDF recommended
+  cover_letter_path: ""              # optional file for "cover letter" uploads
+
+  # A few lines about you. Claude reads this (plus the job description) to
+  # answer free-text questions such as "Why do you want to join us?".
+  summary: >
+    Backend-focused software engineer with 4 years of experience building
+    Python and Java services, REST APIs and data pipelines on AWS.
+
+# Your own fixed answers. `match` is a case-insensitive regex tried against the
+# question text before anything else.
+custom_answers:
+  - match: "how did you hear|where did you (find|hear)"
+    answer: "Job portal"
+  - match: "are you (currently )?serving notice"
+    answer: "No"
+  - match: "immediate(ly)? join"
+    answer: "No"
+
+search:
+  keywords:
+    - "Python Developer"
+    - "Backend Engineer"
+  locations:
+    - "Gurugram"
+    - "Bengaluru"
+    - "Remote"
+  experience_years: 4
+  posted_within_days: 7
+  max_pages_per_search: 3
+
+filters:
+  title_include_any: []                         # empty = accept any title
+  title_exclude_any: ["senior manager", "intern", "director", "principal"]
+  company_blacklist: []
+  description_exclude_any: ["security clearance"]
+
+limits:
+  max_applications_per_run: 30
+  linkedin_daily_cap: 40          # keep LinkedIn low - accounts get restricted
+  naukri_daily_cap: 60
+  delay_seconds: [3, 8]           # random pause between actions/jobs
+
+behavior:
+  linkedin_easy_apply: true
+  linkedin_external: true         # jobs with "Apply" -> company site
+  naukri_onsite: true
+  naukri_external: true           # jobs with "Apply on company site"
+
+  # Third-party sites: fill the form, then...
+  #   false -> stop before the final submit and mark "needs_review"
+  #   true  -> click submit as well
+  external_auto_submit: false
+
+  # Let the bot tick required consent boxes such as "I confirm the information
+  # above is accurate" / privacy-notice acknowledgements on your behalf.
+  auto_accept_consent: false
+
+  # When the bot cannot answer a required question (or a CAPTCHA appears) it
+  # waits for you to handle it in the browser window, then carries on.
+  # Set false for unattended runs: such jobs are skipped and listed for review.
+  interactive: true
+  keep_tabs_for_you: true          # a job that needs you stays open in its tab; the bot goes on in a new one
+  max_waiting_tabs: 6              # pause when this many tabs are waiting for you
+
+  unfollow_company_on_linkedin: true
+  headless: false                  # keep false: Naukri blocks headless browsers
+  browser_channel: "chrome"        # "chrome", "msedge", or "" for bundled Chromium
+
+llm:
+  # false: unanswered questions are queued on the dashboard for Claude Code.
+  # true: the bot asks the Claude API itself (save a key in the dashboard).
+  enabled: false
+  model: "claude-opus-5-5"
+  effort: "low"                    # low is plenty for form answers
+  use_fallbacks: true
+
+paths:
+  browser_profile: ".browser_profile"
+  database: "data/jobs.db"
+  answer_cache: "data/answers.json"
+  logs: "logs"
